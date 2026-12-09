@@ -87,9 +87,9 @@ public class sanphamDAOImpl implements sanphamDAO{
 
     @Override
     public void deleteById(Integer id) {
-//        XJdbc.executeUpdate(deleteSQL,id);
-
+        this.deleteSQL(id, new java.util.Date());
     }
+
 
     @Override
     public List<sanpham> findAll() {
