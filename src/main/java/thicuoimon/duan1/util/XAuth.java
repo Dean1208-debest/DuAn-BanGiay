@@ -11,12 +11,16 @@ import thicuoimon.duan1.entity.nhanvien;
  * @author Asus
  */
 public class XAuth {
-     public static nhanvien user = nhanvien.builder() 
-    .idvaitro(1)
-    .hovaten("Nguyễn Văn A")
-    .manhanvien("NV01")
-    .email("a@gmail.com")
-    .matkhau("123")
-    .trangthaian(true)
-    .build(); // biến user này sẽ được thay thế sau khi đăng nhập
+public static nhanvien user = createDefaultUser();
+
+    private static nhanvien createDefaultUser() {
+        nhanvien nv = new nhanvien();
+        nv.setIdvaitro(1);
+        nv.setHovaten("Nguyễn Văn A");
+        nv.setManhanvien("NV01");
+        nv.setEmail("a@gmail.com");
+        nv.setMatkhau("123");
+        nv.setTrangthaian(true);
+        return nv;
+    }
 }
