@@ -1,35 +1,54 @@
 package thicuoimon.duan1.dao.Impl;
 
 import java.util.Date;
-
 import java.util.List;
 import thicuoimon.duan1.dao.pggDAO;
 import thicuoimon.duan1.entity.phieugiamgia;
+import thicuoimon.duan1.util.XAuth;
 import thicuoimon.duan1.util.XJdbc;
 import thicuoimon.duan1.util.XQuery;
 
 public class pggDAOImpl implements pggDAO {
 
-    String FIND_ALL_SQL = "SELECT * FROM phieu_giam_gia where trangthaian=1 order by idphieugiamgia desc";
-    String FIND_BY_ID = "SELECT * FROM phieu_giam_gia WHERE idphieugiamgia = ?";
-    String FIND_BY_NAME = "SELECT * FROM phieu_giam_gia WHERE maphieugiamgia LIKE ?";
-    String FIND_BY_TRANGTHAI = "SELECT * FROM phieu_giam_gia WHERE trangthaipgg = ?";
-    String CREATE_SQL = "INSERT INTO phieu_giam_gia (maphieugiamgia, tenphieugiamgia, loaigiamgia, giatrigiam, dontoithieu, giamtoida, soluong, thoigianbatdau, thoigianketthuc, trangthaipgg, nguoitao, nguoisua, nguoixoa, ngaytao, ngaysua, ngayxoa , trangthaian) VALUES (?,?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-    String UPDATE_SQL = "UPDATE phieu_giam_gia SET maphieugiamgia = ?, tenphieugiamgia = ?, loaigiamgia = ?, giatrigiam = ?, dontoithieu = ?, giamtoida = ?, soluong = ?, thoigianbatdau = ?, thoigianketthuc = ?, trangthaipgg = ?, nguoitao = ?, nguoisua = ?, nguoixoa = ?, ngaytao = ?, ngaysua = ?, ngayxoa = ? WHERE idphieugiamgia = ?";
-
-    String DELETE_SQL = "UPDATE phieu_giam_gia\n"
-            + "SET \n"
-            + "    trangthaian = 0,\n"
-            + "    nguoixoa = 'admin', \n"
-            + "    ngayxoa = GETDATE()\n"
-            + "WHERE idphieugiamgia = ?";
-    String FIND_BY_DATE_RANGE = "SELECT * FROM phieu_giam_gia WHERE thoigianbatdau >= ? AND thoigianketthuc <= ? AND trangthaian = 1";
-    String findalltrangthaipgg = "select * from phieu_giam_gia where trangthaipgg=1 and trangthaian=1";
-    String updateslsaukhithanhtoan = "UPDATE phieu_giam_gia SET  soluong = ? WHERE idphieugiamgia = ?";
+    private final String FIND_ALL_SQL = "SELECT * FROM phieu_giam_gia WHERE trangthaian = 1 ORDER BY idphieugiamgia DESC";
+    private final String FIND_BY_ID = "SELECT * FROM phieu_giam_gia WHERE idphieugiamgia = ? AND trangthaian = 1";
+    private final String FIND_BY_NAME = "SELECT * FROM phieu_giam_gia WHERE (maphieugiamgia LIKE ? OR tenphieugiamgia LIKE ?) AND trangthaian = 1 ORDER BY idphieugiamgia DESC";
+    private final String CREATE_SQL = """
+        INSERT INTO phieu_giam_gia (
+            maphieugiamgia, tenphieugiamgia, loaigiamgia, giatrigiam, dontoithieu, giamtoida,
+            soluong, thoigianbatdau, thoigianketthuc, trangthaipgg, nguoitao, nguoisua,
+            nguoixoa, ngaytao, ngaysua, ngayxoa, trangthaian
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """;
+    private final String UPDATE_SQL = """
+        UPDATE phieu_giam_gia
+        SET maphieugiamgia = ?, tenphieugiamgia = ?, loaigiamgia = ?, giatrigiam = ?,
+            dontoithieu = ?, giamtoida = ?, soluong = ?, thoigianbatdau = ?,
+            thoigianketthuc = ?, trangthaipgg = ?, nguoitao = ?, nguoisua = ?,
+            nguoixoa = ?, ngaytao = ?, ngaysua = ?, ngayxoa = ?
+        WHERE idphieugiamgia = ?
+        """;
+    private final String DELETE_SQL = """
+        UPDATE phieu_giam_gia
+        SET trangthaian = 0,
+            trangthaipgg = 0,
+            nguoixoa = ?,
+            ngayxoa = GETDATE()
+        WHERE idphieugiamgia = ?
+        """;
+    private final String FIND_BY_DATE_RANGE = "SELECT * FROM phieu_giam_gia WHERE thoigianbatdau >= ? AND thoigianketthuc <= ? AND trangthaian = 1 ORDER BY idphieugiamgia DESC";
+    private final String FIND_ALL_ACTIVE_PGG = "SELECT * FROM phieu_giam_gia WHERE trangthaipgg = 1 AND trangthaian = 1 AND soluong > 0 ORDER BY idphieugiamgia DESC";
+    private final String UPDATE_SL_SAU_THANH_TOAN = """
+        UPDATE phieu_giam_gia
+        SET soluong = ?,
+            trangthaipgg = CASE WHEN ? <= 0 THEN 0 ELSE trangthaipgg END
+        WHERE idphieugiamgia = ?
+        """;
 
     @Override
     public phieugiamgia create(phieugiamgia p) {
+        String nguoiTao = (p.getNguoitao() != null) ? p.getNguoitao()
+                : (XAuth.user != null ? XAuth.user.getManhanvien() : "admin");
         Object[] values = {
             p.getMaphieugiamgia(),
             p.getTenphieugiamgia(),
@@ -41,13 +60,13 @@ public class pggDAOImpl implements pggDAO {
             p.getThoigianbatdau(),
             p.getThoigianketthuc(),
             p.isTrangthaipgg(),
-            p.getNguoitao(),
+            nguoiTao,
             p.getNguoisua(),
             p.getNguoixoa(),
-            p.getNgaytao(),
+            p.getNgaytao() != null ? p.getNgaytao() : new Date(),
             p.getNgaysua(),
             p.getNgayxoa(),
-            p.isTrangthaian()
+            true
         };
         XJdbc.executeUpdate(CREATE_SQL, values);
         return p;
@@ -55,6 +74,7 @@ public class pggDAOImpl implements pggDAO {
 
     @Override
     public void update(phieugiamgia p) {
+        String nguoiSua = (XAuth.user != null) ? XAuth.user.getManhanvien() : p.getNguoisua();
         Object[] values = {
             p.getMaphieugiamgia(),
             p.getTenphieugiamgia(),
@@ -67,10 +87,10 @@ public class pggDAOImpl implements pggDAO {
             p.getThoigianketthuc(),
             p.isTrangthaipgg(),
             p.getNguoitao(),
-            p.getNguoisua(),
+            nguoiSua,
             p.getNguoixoa(),
             p.getNgaytao(),
-            p.getNgaysua(),
+            new Date(),
             p.getNgayxoa(),
             p.getIdphieugiamgia()
         };
@@ -79,11 +99,13 @@ public class pggDAOImpl implements pggDAO {
 
     @Override
     public void deleteById(Integer id) {
-        XJdbc.executeUpdate(DELETE_SQL, id);
+        String nguoiXoa = (XAuth.user != null) ? XAuth.user.getManhanvien() : "admin";
+        XJdbc.executeUpdate(DELETE_SQL, nguoiXoa, id);
     }
 
     @Override
     public List<phieugiamgia> findAll() {
+        capNhatTrangThaiHetHieuLuc();
         return XQuery.getBeanList(phieugiamgia.class, FIND_ALL_SQL);
     }
 
@@ -93,8 +115,9 @@ public class pggDAOImpl implements pggDAO {
     }
 
     @Override
-    public List<phieugiamgia> findByTenPhieu(String id) {
-        return XQuery.getBeanList(phieugiamgia.class, FIND_BY_NAME, id);
+    public List<phieugiamgia> findByTenPhieu(String keyword) {
+        String pattern = "%" + (keyword == null ? "" : keyword.trim()) + "%";
+        return XQuery.getBeanList(phieugiamgia.class, FIND_BY_NAME, pattern, pattern);
     }
 
     @Override
@@ -104,36 +127,38 @@ public class pggDAOImpl implements pggDAO {
 
     @Override
     public phieugiamgia findByMa(String ma) {
-        //  throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
-        String sql = "SELECT * FROM phieu_giam_gia WHERE maphieugiamgia = ?";
+        String sql = "SELECT * FROM phieu_giam_gia WHERE maphieugiamgia = ? AND trangthaian = 1";
         return XQuery.getSingleBean(phieugiamgia.class, sql, ma);
     }
 
     @Override
     public void capNhatTrangThaiHetHieuLuc() {
-        //   throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
-        String sql = "UPDATE phieu_giam_gia SET trangthaipgg = 0, nguoisua = 'Hệ thống', ngaysua = GETDATE() "
-                + "WHERE trangthaipgg = 1 AND thoigianketthuc < GETDATE() AND trangthaian = 1";
+        String sql = """
+            UPDATE phieu_giam_gia
+            SET trangthaipgg = 0,
+                nguoisua = N'Hệ thống',
+                ngaysua = GETDATE()
+            WHERE trangthaipgg = 1
+              AND trangthaian = 1
+              AND (thoigianketthuc < CAST(GETDATE() AS DATE) OR soluong <= 0)
+            """;
         XJdbc.executeUpdate(sql);
     }
 
     @Override
     public List<phieugiamgia> findalltrangthaipgg() {
-        //  throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
-        return XQuery.getBeanList(phieugiamgia.class, findalltrangthaipgg);
+        capNhatTrangThaiHetHieuLuc();
+        return XQuery.getBeanList(phieugiamgia.class, FIND_ALL_ACTIVE_PGG);
     }
 
     @Override
     public void updateslsaukhithanhtoan(phieugiamgia entity) {
-        // throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+        int soLuongConLai = Math.max(0, entity.getSoluong());
         Object[] values = {
-            entity.getSoluong(),
+            soLuongConLai,
+            soLuongConLai,
             entity.getIdphieugiamgia()
         };
-        XJdbc.executeUpdate(updateslsaukhithanhtoan, values);
-              
+        XJdbc.executeUpdate(UPDATE_SL_SAU_THANH_TOAN, values);
     }
-
-    
-
 }
