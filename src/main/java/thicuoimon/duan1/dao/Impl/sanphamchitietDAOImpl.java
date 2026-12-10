@@ -1,76 +1,98 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package thicuoimon.duan1.dao.Impl;
 
-import thicuoimon.duan1.dao.sanphamchitietDAO;
 import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
+import thicuoimon.duan1.dao.sanphamchitietDAO;
 import thicuoimon.duan1.entity.sanphamchitiet;
 import thicuoimon.duan1.util.XJdbc;
 import thicuoimon.duan1.util.XQuery;
 
-/**
- *
- * @author Asus
- */
-public class sanphamchitietDAOImpl implements sanphamchitietDAO{
+public class sanphamchitietDAOImpl implements sanphamchitietDAO {
 
-    String fillALLSQL = "SELECT spct.*\n"
-            + "FROM san_pham_chi_tiet spct\n"
-            + "JOIN thuong_hieu th ON spct.idthuonghieu = th.idthuonghieu\n"
-            + "JOIN mau_sac ms ON spct.idmausac = ms.idmausac\n"
-            + "JOIN kich_co kc ON spct.idkichco = kc.idkichco\n"
-            + "JOIN xuat_xu xx ON spct.idxuatxu = xx.idxuatxu\n"
-            + "JOIN chat_lieu cl ON spct.idchatlieu = cl.idchatlieu\n"
-            + "JOIN kieu_dang kd ON spct.idkieudang = kd.idkieudang\n"
-            + "JOIN loai_giay lg ON spct.idloaigiay = lg.idloaigiay\n"
-            + "WHERE spct.trangthai = 1\n"
-            + "  AND th.trangthaian = 1\n"
-            + "  AND ms.trangthaian = 1\n"
-            + "  AND kc.trangthaian = 1\n"
-            + "  AND xx.trangthaian = 1\n"
-            + "  AND cl.trangthaian = 1\n"
-            + "  AND kd.trangthaian = 1\n"
-            + "  AND lg.trangthaian = 1\n"
-            + "  order by idsanphamchitiet desc";
-    String createSQL = "insert into san_pham_chi_tiet(idsanpham,idthuonghieu,idloaigiay,idkichco,idmausac,idxuatxu,\n"
-            + "idchatlieu,idloaidegiay,idkieudang,masanphamchitiet,giaban,soluong,trangthai)\n"
-            + "values(?,?,?,?,?,?,?,?,?,?,?,?,?,1)";
-    String updateSQL = "update san_pham_chi_tiet set idsanpham=?,idthuonghieu=?,idloaigiay=?,idkichco=?,idmausac=?,idxuatxu=?,\n"
-            + "idchatlieu=?,idloaidegiay=?,idkieudang=?,giaban=?,soluong=?,trangthai=? where idsanphamchitiet=?";
-    String deleteSQL = "delete from san_pham_chi_tiet where idsanpham=?";
-    String findByIdSP = "SELECT spct.*\n"
-            + "FROM san_pham_chi_tiet spct\n"
-            + "JOIN thuong_hieu th ON spct.idthuonghieu = th.idthuonghieu\n"
-            + "JOIN mau_sac ms ON spct.idmausac = ms.idmausac\n"
-            + "JOIN kich_co kc ON spct.idkichco = kc.idkichco\n"
-            + "JOIN xuat_xu xx ON spct.idxuatxu = xx.idxuatxu\n"
-            + "JOIN chat_lieu cl ON spct.idchatlieu = cl.idchatlieu\n"
-            + "JOIN kieu_dang kd ON spct.idkieudang = kd.idkieudang\n"
-            + "JOIN loai_giay lg ON spct.idloaigiay = lg.idloaigiay\n"
-            + "WHERE spct.idsanpham=?\n"
-            + "  AND spct.trangthai = 1\n"
-            + "  AND th.trangthaian = 1\n"
-            + "  AND ms.trangthaian = 1\n"
-            + "  AND kc.trangthaian = 1\n"
-            + "  AND xx.trangthaian = 1\n"
-            + "  AND cl.trangthaian = 1\n"
-            + "  AND kd.trangthaian = 1\n"
-            + "  AND lg.trangthaian = 1\n"
-            + "  order by idsanphamchitiet desc";
-    String findById = "select idsanphamchitiet,idsanpham,idthuonghieu,idloaigiay,idkichco,idmausac,idxuatxu,\n"
-            + "idchatlieu,idloaidegiay,idkieudang,masanphamchitiet,giaban,soluong,trangthai\n"
-            + "from san_pham_chi_tiet  where idsanphamchitiet=? order by idsanphamchitiet desc";
+    private final String fillALLSQL = """
+        SELECT spct.*
+        FROM san_pham_chi_tiet spct
+        JOIN thuong_hieu th ON spct.idthuonghieu = th.idthuonghieu
+        JOIN mau_sac ms ON spct.idmausac = ms.idmausac
+        JOIN kich_co kc ON spct.idkichco = kc.idkichco
+        JOIN xuat_xu xx ON spct.idxuatxu = xx.idxuatxu
+        JOIN chat_lieu cl ON spct.idchatlieu = cl.idchatlieu
+        JOIN kieu_dang kd ON spct.idkieudang = kd.idkieudang
+        JOIN loai_giay lg ON spct.idloaigiay = lg.idloaigiay
+        JOIN loai_de_giay ldg ON spct.idloaidegiay = ldg.idloaidegiay
+        WHERE spct.trangthai = 1
+          AND th.trangthaian = 1
+          AND ms.trangthaian = 1
+          AND kc.trangthaian = 1
+          AND xx.trangthaian = 1
+          AND cl.trangthaian = 1
+          AND kd.trangthaian = 1
+          AND lg.trangthaian = 1
+          AND ldg.trangthaian = 1
+        ORDER BY spct.idsanphamchitiet DESC
+        """;
 
-    String findByMa = "select idsanphamchitiet,idsanpham,idthuonghieu,idloaigiay,idkichco,idmausac,idxuatxu,\n"
-            + "idchatlieu,idloaidegiay,idkieudang,masanphamchitiet,giaban,soluong,trangthai\n"
-            + "from san_pham_chi_tiet where masanphamchitiet=? order by idsanphamchitiet desc  ";
-  String updateslspkhithemvaogh = " update san_pham_chi_tiet set soluong=? where idsanphamchitiet=? and trangthai=1";
-     String updateslkhihethang="update san_pham_chi_tiet set trangthai=0 where soluong=0 and idsanphamchitiet=?";
-     String updatelaislkhixoa="update san_pham_chi_tiet set trangthai=1,soluong=?  where idsanphamchitiet=?";
+    // Đã sửa đúng 12 dấu ? + giá trị mặc định 1 = 13 cột
+    private final String createSQL = """
+        INSERT INTO san_pham_chi_tiet(
+            idsanpham, idthuonghieu, idloaigiay, idkichco, idmausac, idxuatxu,
+            idchatlieu, idloaidegiay, idkieudang, masanphamchitiet, giaban, soluong, trangthai
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+        """;
+
+    private final String updateSQL = """
+        UPDATE san_pham_chi_tiet
+        SET idsanpham = ?, idthuonghieu = ?, idloaigiay = ?, idkichco = ?, idmausac = ?, idxuatxu = ?,
+            idchatlieu = ?, idloaidegiay = ?, idkieudang = ?, giaban = ?, soluong = ?, trangthai = ?
+        WHERE idsanphamchitiet = ?
+        """;
+
+    // Xóa mềm biến thể sản phẩm chi tiết để tránh lỗi khóa ngoại với hoa_don_chi_tiet
+    private final String deleteSQL = "UPDATE san_pham_chi_tiet SET trangthai = 0 WHERE idsanphamchitiet = ?";
+
+    private final String findByIdSP = """
+        SELECT spct.*
+        FROM san_pham_chi_tiet spct
+        JOIN thuong_hieu th ON spct.idthuonghieu = th.idthuonghieu
+        JOIN mau_sac ms ON spct.idmausac = ms.idmausac
+        JOIN kich_co kc ON spct.idkichco = kc.idkichco
+        JOIN xuat_xu xx ON spct.idxuatxu = xx.idxuatxu
+        JOIN chat_lieu cl ON spct.idchatlieu = cl.idchatlieu
+        JOIN kieu_dang kd ON spct.idkieudang = kd.idkieudang
+        JOIN loai_giay lg ON spct.idloaigiay = lg.idloaigiay
+        JOIN loai_de_giay ldg ON spct.idloaidegiay = ldg.idloaidegiay
+        WHERE spct.idsanpham = ?
+          AND spct.trangthai = 1
+          AND th.trangthaian = 1
+          AND ms.trangthaian = 1
+          AND kc.trangthaian = 1
+          AND xx.trangthaian = 1
+          AND cl.trangthaian = 1
+          AND kd.trangthaian = 1
+          AND lg.trangthaian = 1
+          AND ldg.trangthaian = 1
+        ORDER BY spct.idsanphamchitiet DESC
+        """;
+
+    private final String findById = """
+        SELECT idsanphamchitiet, idsanpham, idthuonghieu, idloaigiay, idkichco, idmausac, idxuatxu,
+               idchatlieu, idloaidegiay, idkieudang, masanphamchitiet, giaban, soluong, trangthai
+        FROM san_pham_chi_tiet
+        WHERE idsanphamchitiet = ?
+        """;
+
+    private final String findByMa = """
+        SELECT idsanphamchitiet, idsanpham, idthuonghieu, idloaigiay, idkichco, idmausac, idxuatxu,
+               idchatlieu, idloaidegiay, idkieudang, masanphamchitiet, giaban, soluong, trangthai
+        FROM san_pham_chi_tiet
+        WHERE masanphamchitiet = ?
+        """;
+
+    private final String updateslspkhithemvaogh = "UPDATE san_pham_chi_tiet SET soluong = ? WHERE idsanphamchitiet = ? AND trangthai = 1";
+    private final String updateslkhihethang = "UPDATE san_pham_chi_tiet SET trangthai = 0 WHERE soluong <= 0 AND idsanphamchitiet = ?";
+    private final String updatelaislkhixoa = "UPDATE san_pham_chi_tiet SET trangthai = 1, soluong = ? WHERE idsanphamchitiet = ?";
+
     @Override
     public sanphamchitiet create(sanphamchitiet entity) {
         Object[] value = {
@@ -78,17 +100,14 @@ public class sanphamchitietDAOImpl implements sanphamchitietDAO{
             entity.getIdthuonghieu(),
             entity.getIdloaigiay(),
             entity.getIdkichco(),
-            
             entity.getIdmausac(),
             entity.getIdxuatxu(),
             entity.getIdchatlieu(),
             entity.getIdloaidegiay(),
-           
             entity.getIdkieudang(),
             entity.getMasanphamchitiet(),
             entity.getGiaban(),
             entity.getSoluong()
-
         };
         XJdbc.executeUpdate(createSQL, value);
         return entity;
@@ -101,12 +120,10 @@ public class sanphamchitietDAOImpl implements sanphamchitietDAO{
             entity.getIdthuonghieu(),
             entity.getIdloaigiay(),
             entity.getIdkichco(),
-       
             entity.getIdmausac(),
             entity.getIdxuatxu(),
             entity.getIdchatlieu(),
             entity.getIdloaidegiay(),
-            
             entity.getIdkieudang(),
             entity.getGiaban(),
             entity.getSoluong(),
@@ -115,7 +132,8 @@ public class sanphamchitietDAOImpl implements sanphamchitietDAO{
         };
         XJdbc.executeUpdate(updateSQL, value);
     }
-  
+
+    @Override
     public void updateslspkhithemvaogh(sanphamchitiet entity) {
         Object[] value = {
             entity.getSoluong(),
@@ -146,24 +164,36 @@ public class sanphamchitietDAOImpl implements sanphamchitietDAO{
 
     @Override
     public List<sanphamchitiet> BoLoc(String thuonghieu, String xuatxu, String loaigiay, String thuTuGia) {
-        String boloc = " select idsanphamchitiet,idsanpham,san_pham_chi_tiet.idthuonghieu,san_pham_chi_tiet.idloaigiay,idkichco,idmausac,san_pham_chi_tiet.idxuatxu,\n"
-                + "idchatlieu,idloaidegiay,idkieudang,masanphamchitiet,giaban,soluong,trangthai\n"
-                + "from san_pham_chi_tiet \n"
-                + "join xuat_xu xx on xx.idxuatxu= san_pham_chi_tiet.idxuatxu\n"
-                + "join loai_giay lg on lg.idloaigiay=san_pham_chi_tiet.idloaigiay\n"
-                + "join thuong_hieu th on th.idthuonghieu=san_pham_chi_tiet.idthuonghieu\n"
-                + "where (?=N'Tất cả'or xx.tenxuatxu=?) and(?=N'Tất cả' or lg.tenloaigiay=?) and(?=N'Tất cả' or th.tenthuonghieu=?)";
+        // Đã sửa khớp đúng thứ tự tham số: xuatxu -> loaigiay -> thuonghieu
+        String boloc = """
+            SELECT spct.idsanphamchitiet, spct.idsanpham, spct.idthuonghieu, spct.idloaigiay,
+                   spct.idkichco, spct.idmausac, spct.idxuatxu, spct.idchatlieu, spct.idloaidegiay,
+                   spct.idkieudang, spct.masanphamchitiet, spct.giaban, spct.soluong, spct.trangthai
+            FROM san_pham_chi_tiet spct
+            JOIN xuat_xu xx ON xx.idxuatxu = spct.idxuatxu
+            JOIN loai_giay lg ON lg.idloaigiay = spct.idloaigiay
+            JOIN thuong_hieu th ON th.idthuonghieu = spct.idthuonghieu
+            WHERE spct.trangthai = 1
+              AND (? = N'Tất cả' OR xx.tenxuatxu = ?)
+              AND (? = N'Tất cả' OR lg.tenloaigiay = ?)
+              AND (? = N'Tất cả' OR th.tenthuonghieu = ?)
+            """;
 
         if ("Giá Từ Cao Đến Thấp".equalsIgnoreCase(thuTuGia)) {
-            boloc += " ORDER BY giaban DESC";
+            boloc += " ORDER BY spct.giaban DESC";
         } else if ("Giá Từ Thấp Đến Cao".equalsIgnoreCase(thuTuGia)) {
-            boloc += " ORDER BY giaban ASC";
+            boloc += " ORDER BY spct.giaban ASC";
+        } else {
+            boloc += " ORDER BY spct.idsanphamchitiet DESC";
         }
-        return XQuery.getBeanList(sanphamchitiet.class, boloc, thuonghieu, thuonghieu, xuatxu, xuatxu, loaigiay, loaigiay);
+
+        return XQuery.getBeanList(sanphamchitiet.class, boloc,
+                xuatxu, xuatxu, loaigiay, loaigiay, thuonghieu, thuonghieu);
     }
 
     @Override
     public void deleteTT() {
+        // Loại bỏ bảng day_giay không tồn tại và chuyển sang ẩn mềm thay vì DELETE cứng
         String[] bangThuocTinh = {
             "thuong_hieu:idthuonghieu",
             "kich_co:idkichco",
@@ -171,21 +201,19 @@ public class sanphamchitietDAOImpl implements sanphamchitietDAO{
             "chat_lieu:idchatlieu",
             "loai_de_giay:idloaidegiay",
             "loai_giay:idloaigiay",
-            
             "xuat_xu:idxuatxu",
-            "day_giay:idaygiay",
             "kieu_dang:idkieudang"
         };
-        StringBuilder sb = new StringBuilder("DELETE FROM san_pham_chi_tiet WHERE ");
+        StringBuilder sb = new StringBuilder("UPDATE san_pham_chi_tiet SET trangthai = 0 WHERE ");
         for (int i = 0; i < bangThuocTinh.length; i++) {
             String[] parts = bangThuocTinh[i].split(":");
             if (i > 0) {
                 sb.append(" OR ");
             }
-            sb.append(parts[1] + " NOT IN (SELECT " + parts[1] + " FROM " + parts[0] + " WHERE trangthaian = 1)");
+            sb.append(parts[1]).append(" NOT IN (SELECT ").append(parts[1])
+              .append(" FROM ").append(parts[0]).append(" WHERE trangthaian = 1)");
         }
-        String sql = sb.toString();
-        XJdbc.executeUpdate(sql);
+        XJdbc.executeUpdate(sb.toString());
     }
 
     @Override
@@ -214,24 +242,42 @@ public class sanphamchitietDAOImpl implements sanphamchitietDAO{
     }
 
     @Override
-    public void updateslkhihethang(sanphamchitiet enity) {
-     
-       Object[] values={
-           enity.getIdsanphamchitiet()
-       };
-       XJdbc.executeUpdate(updateslkhihethang, values);
-      //  throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    public void updateslkhihethang(sanphamchitiet entity) {
+        Object[] values = {entity.getIdsanphamchitiet()};
+        XJdbc.executeUpdate(updateslkhihethang, values);
     }
 
     @Override
     public void updateslkhixoa(sanphamchitiet entity) {
-     //   throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
- Object[]values={
-     entity.getSoluong(),
-     entity.getIdsanphamchitiet()
- };
-     XJdbc.executeUpdate(updatelaislkhixoa, values);
+        Object[] values = {
+            entity.getSoluong(),
+            entity.getIdsanphamchitiet()
+        };
+        XJdbc.executeUpdate(updatelaislkhixoa, values);
     }
 
-  
+    // Kiểm tra trùng tổ hợp biến thể sản phẩm (tránh tạo 2 biến thể giống hệt thuộc tính)
+    public boolean existsBienThe(sanphamchitiet spct) {
+        String sql = """
+            SELECT COUNT(*) FROM san_pham_chi_tiet
+            WHERE idsanpham = ? AND idthuonghieu = ? AND idloaigiay = ?
+              AND idkichco = ? AND idmausac = ? AND idxuatxu = ?
+              AND idchatlieu = ? AND idloaidegiay = ? AND idkieudang = ?
+              AND trangthai = 1
+            """;
+        Object count = XJdbc.getValue(sql,
+                spct.getIdsanpham(), spct.getIdthuonghieu(), spct.getIdloaigiay(),
+                spct.getIdkichco(), spct.getIdmausac(), spct.getIdxuatxu(),
+                spct.getIdchatlieu(), spct.getIdloaidegiay(), spct.getIdkieudang());
+        return count != null && Integer.parseInt(count.toString()) > 0;
+    }
+
+    // Kiểm tra tồn kho khả dụng trước khi thêm vào giỏ hàng
+    public boolean kiemTraDuTonKho(int idSpct, int soLuongCanMua) {
+        if (soLuongCanMua <= 0) {
+            return false;
+        }
+        sanphamchitiet spct = findById(idSpct);
+        return spct != null && spct.isTrangthai() && spct.getSoluong() >= soLuongCanMua;
+    }
 }
